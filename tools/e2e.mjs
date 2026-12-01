@@ -525,6 +525,105 @@ try {
   await page.waitForSelector('#library .bookcard');
   await shot('mobile_library.png');
 
+  await context.setOffline(false);
+  const sourceId = await page.evaluate(async () => {
+    const books = await BookDB.listBooks();
+    const book = books.find((item) => item.title === 'Port Notes');
+    if (!book) throw new Error('missing Port Notes');
+    const saved = await BookDB.putChapter({ bookId: book.id, title: 'The quay', page: 2, created: 5 });
+    await BookDB.putAnnotation({ bookId: book.id, page: 2, kind: 'note', x: 0.2, y: 0.3, text: 'Bring the compass' });
+    await BookDB.putAnnotation({ bookId: book.id, page: 1, kind: 'area', x: 0.1, y: 0.1, w: 0.4, h: 0.08, text: '' });
+    await BookDB.patchBook(book.id, { doneChapters: ['c:' + saved.id, 'o:2:Temple'] });
+    return book.id;
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.bookcard', { hasText: 'Port Notes' }).locator('button', { hasText: /^Copy$/ }).click()
+  ]);
+  if (download.suggestedFilename() !== 'Port Notes.flipbook') await fail('copy file name was ' + download.suggestedFilename());
+  const copyPath = path.join(shots, 'port-notes.flipbook');
+  await download.saveAs(copyPath);
+  const packed = fs.readFileSync(copyPath);
+  if (packed.slice(0, 8).toString() !== 'FLIPBK01') await fail('copy file is missing its header');
+  const stayed = await page.evaluate(async (id) => {
+    const book = await BookDB.getBook(id);
+    const notes = await BookDB.listAnnotations(id);
+    return { title: book && book.title, notes: notes.length, cards: document.querySelectorAll('.bookcard').length };
+  }, sourceId);
+  if (stayed.title !== 'Port Notes' || stayed.notes !== 2 || stayed.cards !== 1) await fail('saving a copy changed the original book: ' + JSON.stringify(stayed));
+
+  const context2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'allow' });
+  const page2 = await context2.newPage();
+  page2.on('pageerror', (err) => console.log('PAGEERROR', err.message));
+  const failCopy = async (message) => {
+    try { await page2.screenshot({ path: path.join(shots, 'failure-copy.png'), fullPage: true }); } catch (e) {}
+    await fail(message);
+  };
+  await page2.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page2.waitForSelector('#fileInput');
+  const badPath = path.join(shots, 'not-a-copy.flipbook');
+  fs.writeFileSync(badPath, 'hello');
+  await page2.setInputFiles('#fileInput', badPath);
+  await page2.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return msg && msg.textContent === 'That file is not a Flipbook copy.';
+  });
+  if (await page2.locator('.bookcard').count()) await failCopy('a file that is not a copy was saved as a book');
+  await page2.setInputFiles('#fileInput', copyPath);
+  await page2.waitForSelector('body.reading', { timeout: 60000 });
+  await page2.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook && window.__flipbook.title === 'Port Notes'
+      && window.__flipbook.current === 3
+      && window.__flipbook.pageCount === 6
+      && msg && msg.textContent === 'Resumed at page 4';
+  }, null, { timeout: 20000 });
+  await page2.click('[data-open="notes"]');
+  await page2.waitForFunction(() => {
+    const text = document.querySelector('#noteList') && document.querySelector('#noteList').innerText;
+    return text && text.includes('Bring the compass') && text.includes('Highlight') && text.includes('Rectangle on the page');
+  });
+  await page2.click('[data-close="notes"]');
+  await page2.click('[data-open="bookmarks"]');
+  await page2.waitForFunction(() => {
+    const text = document.querySelector('#bmList') && document.querySelector('#bmList').innerText;
+    return text && text.includes('Copper bell');
+  });
+  await page2.click('[data-close="bookmarks"]');
+  await page2.click('[data-open="contents"]');
+  await page2.waitForFunction(() => {
+    const row = document.querySelector('#chapterList .chapter-row.done');
+    const temple = [...document.querySelectorAll('#outlineList .toc-row')].find((el) => el.textContent.includes('Temple'));
+    const heading = document.querySelector('#outlineList .toc-heading');
+    return row && row.textContent.includes('The quay')
+      && temple && temple.classList.contains('done')
+      && heading && heading.textContent === 'Part';
+  });
+  const moved = await page2.evaluate(async () => {
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const notes = await BookDB.listAnnotations(id);
+    const chapters = await BookDB.listChapters(id);
+    return {
+      id,
+      bookmarks: (book.bookmarks || []).map((mark) => mark.label),
+      done: book.doneChapters || [],
+      notes: notes.map((note) => ({ kind: note.kind, page: note.page, text: note.text })),
+      chapter: chapters.map((ch) => ({ id: ch.id, title: ch.title, page: ch.page }))
+    };
+  });
+  console.log('moved copy', JSON.stringify(moved));
+  if (!moved.id || moved.id === sourceId) await failCopy('the copy opened as the same book');
+  if (!moved.bookmarks.includes('Copper bell')) await failCopy('bookmark did not travel');
+  const note = moved.notes.find((item) => item.kind === 'note');
+  const area = moved.notes.find((item) => item.kind === 'area');
+  if (!note || note.text !== 'Bring the compass' || note.page !== 2) await failCopy('note did not travel: ' + JSON.stringify(moved.notes));
+  if (!area || area.page !== 1) await failCopy('highlight did not travel');
+  const chapter = moved.chapter.find((item) => item.title === 'The quay');
+  if (!chapter || chapter.page !== 2) await failCopy('chapter did not travel');
+  if (!moved.done.includes('c:' + chapter.id) || !moved.done.includes('o:2:Temple')) await failCopy('finished chapters did not travel: ' + JSON.stringify(moved.done));
+  await context2.close();
+
   console.log('ALL CHECKS PASSED');
 } catch (err) {
   console.error(err);

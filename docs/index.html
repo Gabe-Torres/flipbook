@@ -46,9 +46,9 @@
   <div id="dropzone" class="dropzone">
     <img src="icons/icon-192.png" width="72" height="72" alt="">
     <h2>Open a PDF</h2>
-    <p>Choose a file, or drop one here. Rendering, search, and storage all happen in this browser. Books are never uploaded.</p>
+    <p>Choose a PDF, or a copy saved from Flipbook. You can also drop a file here. Rendering, search, and storage all happen in this browser. Books are never uploaded.</p>
     <label id="pickFile" class="primary filepick">Choose a PDF
-      <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple>
+      <input id="fileInput" type="file" accept=".pdf,application/pdf,.flipbook" multiple>
     </label>
     <label class="chk split-opt" for="splitWide"><input type="checkbox" id="splitWide" checked> Split a wide sheet into two pages</label>
   </div>
@@ -162,7 +162,7 @@
     </div>
     <p id="markHint" class="muted small">Read mode turns pages as usual. Highlight and Note pause page turns so you can mark the page, including a scan with no selectable text.</p>
     <div id="noteList"></div>
-    <p class="muted small">Highlights and sticky notes stay in this browser with this book. They are not written into the PDF and are not synced. Clearing this site’s data removes them.</p>
+    <p class="muted small">Highlights and sticky notes stay in this browser with this book. They are not written into the PDF. Save a copy to open them in another browser. Clearing this site’s data removes them from this browser.</p>
   </div>
 </section>
 
@@ -171,7 +171,7 @@
   <div class="sheetbody">
     <button class="wide bm-add" type="button">＋ Bookmark current page</button>
     <div id="bmList"></div>
-    <p class="muted small">Bookmarks stay in this browser, with this book. B adds or removes one. M opens this list.</p>
+    <p class="muted small">Bookmarks stay in this browser, with this book. B adds or removes one. M opens this list. Save a copy to open them in another browser.</p>
   </div>
 </section>
 
@@ -224,9 +224,11 @@
     <h4>This book</h4>
     <div class="row">
       <button class="wide" id="btnDownloadPdf" type="button">Download original PDF</button>
+      <button class="wide" id="btnSaveCopy" type="button">Save a copy</button>
       <button class="wide" id="btnOcr" type="button">Recognize text (English OCR)</button>
       <button class="wide" id="btnLibraryMenu" type="button">Back to your books</button>
     </div>
+    <p class="muted small">A copy is one file with the PDF, bookmarks, notes, and chapters. Open it with Choose a PDF in another browser. Nothing is uploaded.</p>
     <h4>Keyboard</h4>
     <p class="muted small keys">← → turn · Backspace back · A flip animation · Home/End · G go to page · / search · B bookmark · M bookmarks · C contents · H notes · N cursor · Z zoom · T thumbnails · F fullscreen</p>
     <h4>Saved data</h4>
@@ -311,6 +313,7 @@
 <script src="vendor/pdfjs/pdf.min.js"></script>
 <script src="vendor/tesseract/tesseract.min.js"></script>
 <script src="db.js"></script>
+<script src="bundle.js"></script>
 <script src="importer.js"></script>
 <script src="app.js"></script>
 <script src="main.js"></script>

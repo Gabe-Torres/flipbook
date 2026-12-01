@@ -144,6 +144,7 @@
       onDone: (list) => BookDB.patchBook(id, { doneChapters: list }),
       onLibrary: () => showLibrary(),
       onDownload: () => downloadPdf(id, book.title),
+      onSaveCopy: () => saveCopy(id),
       onOcr: () => runOcr(id),
       loadRuns: () => loadTextRuns(id, book)
     };
@@ -284,7 +285,9 @@
       renameBtn.setAttribute('aria-label', `Rename ${book.title || 'book'}`);
       const deleteBtn = mkButton('Delete');
       deleteBtn.setAttribute('aria-label', `Delete ${book.title || 'book'}`);
-      acts.append(openBtn, renameBtn, deleteBtn);
+      const copyBtn = mkButton('Copy');
+      copyBtn.setAttribute('aria-label', `Save a copy of ${book.title || 'this book'}`);
+      acts.append(openBtn, renameBtn, deleteBtn, copyBtn);
       card.append(img, meta, acts);
       openBtn.addEventListener('click', (e) => { e.stopPropagation(); openBook(book.id); });
       renameBtn.addEventListener('click', (e) => { e.stopPropagation(); startRename(card, book); });
@@ -295,6 +298,10 @@
         await BookDB.deleteBook(book.id);
         if (currentId === book.id) await showLibrary();
         else await refreshLibrary();
+      });
+      copyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        saveCopy(book.id);
       });
       card.addEventListener('click', (e) => {
         if (e.target.closest('button, input')) return;
@@ -353,15 +360,119 @@
     });
   }
 
-  async function importOne(file) {
+  function pageInBook(value, pageCount) {
+    if (value == null || value === '') return null;
+    const n = value | 0;
+    if (n < 0 || n >= pageCount) return null;
+    return n;
+  }
+
+  function cleanOutline(nodes, pageCount, depth) {
+    if (!Array.isArray(nodes) || depth > 12) return [];
+    return nodes.slice(0, 400).map((node) => {
+      const page = node && node.page == null ? null : pageInBook(node.page, pageCount);
+      return {
+        title: String(node && node.title || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+        page,
+        items: cleanOutline(node && node.items, pageCount, depth + 1)
+      };
+    }).filter((node) => node.title);
+  }
+
+  async function applyCopy(id, meta) {
+    const book = await BookDB.getBook(id);
+    if (!book) return { quietOcr: false };
+    const pageCount = book.pageCount || 0;
+    const bookmarks = [];
+    (Array.isArray(meta.bookmarks) ? meta.bookmarks : []).slice(0, 500).forEach((mark) => {
+      const page = pageInBook(mark && mark.page, pageCount);
+      if (page == null || bookmarks.some((item) => item.page === page)) return;
+      bookmarks.push({
+        page,
+        label: String(mark.label || '').slice(0, 80),
+        ts: Number(mark.ts) || Date.now()
+      });
+    });
+    bookmarks.sort((a, b) => a.page - b.page);
+    const idMap = {};
+    for (const ch of (Array.isArray(meta.chapters) ? meta.chapters : []).slice(0, 400)) {
+      const page = pageInBook(ch && ch.page, pageCount);
+      const title = String(ch && ch.title || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (page == null || !title) continue;
+      try {
+        const saved = await BookDB.putChapter({ bookId: id, title, page, created: Number(ch.created) || Date.now() });
+        if (ch.id) idMap[String(ch.id)] = saved.id;
+      } catch (e) {}
+    }
+    const done = [];
+    (Array.isArray(meta.doneChapters) ? meta.doneChapters : []).slice(0, 800).forEach((key) => {
+      const text = String(key || '').slice(0, 180);
+      if (text.startsWith('c:')) {
+        const next = idMap[text.slice(2)];
+        if (next) done.push('c:' + next);
+      } else if (/^o:\d+:\S/.test(text)) done.push(text);
+    });
+    for (const note of (Array.isArray(meta.notes) ? meta.notes : []).slice(0, 2000)) {
+      const page = pageInBook(note && note.page, pageCount);
+      if (page == null) continue;
+      try {
+        await BookDB.putAnnotation({
+          bookId: id,
+          page,
+          kind: note.kind === 'note' ? 'note' : 'area',
+          x: note.x,
+          y: note.y,
+          w: note.w,
+          h: note.h,
+          text: note.text || '',
+          created: Number(note.created) || Date.now()
+        });
+      } catch (e) {}
+    }
+    if (Array.isArray(meta.outline) && meta.outline.length) {
+      try { await BookDB.putOutline(id, cleanOutline(meta.outline, pageCount, 0)); } catch (e) {}
+    }
+    let restoredText = false;
+    if (meta.ocr === 'done' && Array.isArray(meta.texts)) {
+      const current = await BookDB.getTexts(id);
+      for (const row of meta.texts.slice(0, 2000)) {
+        if (!row || row.index == null) continue;
+        const index = row.index | 0;
+        if (index < 0 || index >= pageCount || current[index]) continue;
+        const text = String(row.text || '');
+        if (!text && !(row.runs && row.runs.length)) continue;
+        await BookDB.putText(id, index, text, row.runs || []);
+        if (text) restoredText = true;
+      }
+    }
+    const layouts = ['auto', 'single', 'spread'];
+    const lastPage = pageInBook(meta.lastPage, pageCount);
+    const patch = {
+      title: String(meta.title || book.title || 'Untitled book').slice(0, 140),
+      bookmarks,
+      recent: (Array.isArray(meta.recent) ? meta.recent : []).map((item) => String(item || '').slice(0, 80)).filter(Boolean).slice(0, 8),
+      doneChapters: done,
+      layout: layouts.includes(meta.layout) ? meta.layout : (book.layout || 'auto'),
+      sidebar: !!meta.sidebar,
+      zoom: Math.min(8, Math.max(0.25, Number(meta.zoom) || book.zoom || 1))
+    };
+    if (lastPage != null) patch.lastPage = lastPage;
+    if (restoredText) patch.ocr = 'done';
+    else if (meta.ocr === 'skipped') patch.ocr = 'skipped';
+    await BookDB.patchBook(id, patch);
+    return { quietOcr: restoredText || meta.ocr === 'skipped' };
+  }
+
+  async function importOne(file, opts) {
     const ac = new AbortController();
     currentAbort = ac;
     $('#importer').classList.remove('hidden');
     showProgress({ phase: 'read', current: 0, total: 1, detail: file.name || 'PDF' });
     let result = null;
+    const split = opts && Object.prototype.hasOwnProperty.call(opts, 'split') ? opts.split : splitWideOn();
     if (window.BookDB && BookDB.setImporting) BookDB.setImporting(true);
     try {
-      result = await PdfImport.importFile(file, { signal: ac.signal, onProgress: showProgress, split: splitWideOn() });
+      result = await PdfImport.importFile(file, { signal: ac.signal, onProgress: showProgress, split });
     } catch (err) {
       console.error(err);
       toast((err && err.message) || 'Could not open that PDF');
@@ -375,6 +486,14 @@
     if (!result) {
       toast('Import cancelled');
       return;
+    }
+    if (opts && opts.after) {
+      try {
+        await opts.after(result);
+      } catch (err) {
+        console.error(err);
+        toast((err && err.message) || 'The PDF opened, but the bookmarks and notes could not be added.');
+      }
     }
     if (result.needsOcr) {
       const run = await askOcr();
@@ -405,13 +524,128 @@
     }
   }
 
-  async function importFiles(fileList) {
-    const files = [...fileList].filter(isPdf);
-    if (!files.length) {
-      toast('Choose a PDF file.');
+  function downloadName(title, ext) {
+    const safe = String(title || 'book').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'book';
+    return safe.toLowerCase().endsWith(ext) ? safe : safe + ext;
+  }
+
+  function saveBlob(blob, filename) {
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function saveCopy(id) {
+    if (!window.FlipbookBundle) {
+      toast('Could not save a copy.');
       return;
     }
-    for (const file of files) await importOne(file);
+    const book = await BookDB.getBook(id);
+    if (!book) {
+      toast('That book is not saved in this browser.');
+      return;
+    }
+    const pdf = await BookDB.getPdf(id);
+    if (!pdf) {
+      toast('The original PDF was not kept, so a copy can’t be saved.');
+      return;
+    }
+    const chapters = await BookDB.listChapters(id);
+    const notes = await BookDB.listAnnotations(id);
+    const outline = await BookDB.getOutline(id);
+    const meta = {
+      format: 1,
+      title: book.title || 'Untitled book',
+      lastPage: book.lastPage | 0,
+      layout: book.layout || 'auto',
+      zoom: book.zoom || 1,
+      sidebar: !!book.sidebar,
+      split: (book.splitSheets || 0) > 0,
+      bookmarks: (book.bookmarks || []).map((mark) => ({ page: mark.page, label: mark.label || '', ts: mark.ts || 0 })),
+      recent: (book.recent || []).slice(0, 8),
+      doneChapters: Array.isArray(book.doneChapters) ? book.doneChapters : [],
+      chapters: chapters.map((ch) => ({ id: ch.id, title: ch.title, page: ch.page, created: ch.created || 0 })),
+      notes: notes.map((note) => ({
+        page: note.page, kind: note.kind, x: note.x, y: note.y, w: note.w, h: note.h, text: note.text || '', created: note.created || 0
+      }))
+    };
+    if (Array.isArray(outline) && outline.length) meta.outline = outline;
+    if (book.ocr === 'done' || book.ocr === 'skipped') meta.ocr = book.ocr;
+    if (book.ocr === 'done') {
+      const texts = await BookDB.getTexts(id);
+      const runs = await BookDB.getRuns(id);
+      meta.texts = texts.map((text, index) => ({
+        index,
+        text: text || '',
+        runs: (runs.runs && runs.runs[index]) || []
+      })).filter((row) => row.text || row.runs.length);
+    }
+    let blob;
+    try { blob = FlipbookBundle.pack(meta, pdf); }
+    catch (err) {
+      toast((err && err.message) || 'Could not save a copy.');
+      return;
+    }
+    saveBlob(blob, downloadName(book.title, '.flipbook'));
+    toast('Saved a copy on this device. Nothing was uploaded.');
+  }
+
+  async function isCopy(file) {
+    if (!file) return false;
+    if (/\.flipbook$/i.test(file.name || '')) return true;
+    try {
+      const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      let magic = '';
+      for (let i = 0; i < bytes.length; i++) magic += String.fromCharCode(bytes[i]);
+      return !!(window.FlipbookBundle && magic === FlipbookBundle.MAGIC);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function importCopy(file) {
+    if (!window.FlipbookBundle) {
+      toast('Could not open that copy.');
+      return;
+    }
+    let packed;
+    try {
+      packed = await FlipbookBundle.read(file);
+    } catch (err) {
+      toast((err && err.message) || 'That file is not a Flipbook copy.');
+      return;
+    }
+    await importOne(packed.pdfFile, {
+      split: packed.meta.split === true,
+      after: async (result) => {
+        const applied = await applyCopy(result.id, packed.meta);
+        if (applied.quietOcr) result.needsOcr = false;
+      }
+    });
+  }
+
+  async function importFiles(fileList) {
+    const files = [...fileList];
+    if (!files.length) {
+      toast('Choose a PDF, or a copy you saved.');
+      return;
+    }
+    let any = false;
+    for (const file of files) {
+      if (await isCopy(file)) {
+        any = true;
+        await importCopy(file);
+      } else if (isPdf(file)) {
+        any = true;
+        await importOne(file);
+      }
+    }
+    if (!any) toast('Choose a PDF, or a copy you saved.');
     if (!document.body.classList.contains('reading')) await refreshLibrary();
   }
 

@@ -852,8 +852,11 @@
       renderSoundNote();
     }
     const download = $('#btnDownloadPdf');
+    const saveCopy = $('#btnSaveCopy');
     const ocr = $('#btnOcr');
-    if (download) download.classList.toggle('hidden', !(SESSION && SESSION.hasPdf));
+    const kept = !!(SESSION && SESSION.hasPdf);
+    if (download) download.classList.toggle('hidden', !kept);
+    if (saveCopy) saveCopy.classList.toggle('hidden', !kept);
     if (ocr) ocr.classList.toggle('hidden', !(SESSION && SESSION.showOcr));
   }
   function renderSoundNote() {
@@ -956,6 +959,8 @@
     $('#btnLibraryPhone').onclick = () => SESSION && SESSION.onLibrary && SESSION.onLibrary();
     $('#btnLibraryMenu').onclick = () => SESSION && SESSION.onLibrary && SESSION.onLibrary();
     $('#btnDownloadPdf').onclick = () => SESSION && SESSION.onDownload && SESSION.onDownload();
+    const saveCopy = $('#btnSaveCopy');
+    if (saveCopy) saveCopy.onclick = () => SESSION && SESSION.onSaveCopy && SESSION.onSaveCopy();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
