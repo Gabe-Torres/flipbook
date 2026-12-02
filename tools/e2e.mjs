@@ -254,14 +254,17 @@ try {
   await page.waitForFunction(() => {
     const chapter = document.querySelector('#bookTitle .chapter');
     const phone = document.querySelector('#bookTitlePhone .chapter');
+    const left = document.querySelector('#bookTitle .remain');
     return window.__flipbook.current === 5
       && chapter && chapter.textContent === 'The lamp'
       && phone && phone.textContent === 'The lamp'
+      && left && left.textContent === '1 page left'
+      && document.querySelector('#bookTitlePhone .remain').textContent === '1 page left'
       && document.title === 'The lamp — Harbor Notes'
       && document.querySelector('#pageInput').value === '6';
   });
   await page.evaluate(() => window.__flipbook.go(1, false));
-  await page.waitForFunction(() => window.__flipbook.current === 1 && !document.querySelector('#bookTitle .chapter') && document.title === 'Harbor Notes — Flipbook');
+  await page.waitForFunction(() => window.__flipbook.current === 1 && !document.querySelector('#bookTitle .chapter') && !document.querySelector('#bookTitle .remain') && document.title === 'Harbor Notes — Flipbook');
   await page.click('[data-open="contents"]');
   await page.click('#chapterList .jump');
   await page.waitForFunction(() => {
@@ -412,13 +415,17 @@ try {
   await page.evaluate(() => window.__flipbook.go(1, false));
   await page.waitForFunction(() => window.__flipbook.current === 1
     && document.querySelector('#bookTitle .chapter')
-    && document.querySelector('#bookTitle .chapter').textContent === 'Temple');
+    && document.querySelector('#bookTitle .chapter').textContent === 'Temple'
+    && document.querySelector('#bookTitle .remain')
+    && document.querySelector('#bookTitle .remain').textContent === '4 pages left');
   await page.evaluate(() => window.__flipbook.go(0, false));
-  await page.waitForFunction(() => window.__flipbook.current === 0 && !document.querySelector('#bookTitle .chapter'));
+  await page.waitForFunction(() => window.__flipbook.current === 0 && !document.querySelector('#bookTitle .chapter') && !document.querySelector('#bookTitle .remain'));
   await page.evaluate(() => window.__flipbook.go(3, false));
   await page.waitForFunction(() => window.__flipbook.current === 3
     && document.querySelector('#bookTitle .chapter')
     && document.querySelector('#bookTitle .chapter').textContent === 'Temple'
+    && document.querySelector('#bookTitle .remain')
+    && document.querySelector('#bookTitle .remain').textContent === '2 pages left'
     && document.title === 'Temple — Harbor Notes');
   await page.evaluate(() => BookDB.vacuum());
   await page.waitForFunction(async () => {
@@ -518,6 +525,8 @@ try {
   if (bars.mode !== 'portrait') await fail('phone should be one page, got ' + bars.mode);
   const phoneChapter = await page.locator('#bookTitlePhone .chapter').innerText();
   if (phoneChapter !== 'Temple') await fail('phone title did not follow the chapter: ' + phoneChapter);
+  const phoneLeft = await page.locator('#bookTitlePhone .remain').innerText();
+  if (phoneLeft !== '3 pages left') await fail('phone did not count pages left in the chapter: ' + phoneLeft);
   await page.waitForTimeout(300);
   await shot('mobile_reader.png');
 

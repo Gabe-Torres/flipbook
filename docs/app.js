@@ -880,10 +880,12 @@
     const type = (file && file.type) || '';
     return /\.(mp3|wav|m4a|ogg)$/i.test(name) || /audio\/(mpeg|wav|wave|x-wav|mp4|aac|x-m4a|m4a|ogg)/i.test(type);
   }
-  // The chapter in effect on this page: the latest contents entry that has already started.
+  // The chapter in effect on the furthest visible page, and how many pages of it are left,
+  // including that page. The next contents entry, outline or one you added, ends the chapter.
   // A nested entry beats its parent on the same page. A chapter you added beats an outline entry there.
-  function chapterHere() {
-    if (!SESSION || !N) return '';
+  function chapterView() {
+    const none = { title: '', left: 0 };
+    if (!SESSION || !N) return none;
     const pages = visiblePages();
     const page = pages.length ? pages[pages.length - 1] : current;
     let best = null;
@@ -902,11 +904,33 @@
     };
     walk(outline, 0);
     for (const ch of chapters) consider(ch.page, ch.title, 1000);
-    return best ? best.title : '';
+    if (!best) return none;
+    let next = N;
+    const note = (start) => {
+      if (!Number.isInteger(start) || start <= best.page || start >= N) return;
+      if (start < next) next = start;
+    };
+    const walkNext = (nodes) => {
+      for (const node of nodes || []) {
+        if (!node) continue;
+        note(node.page);
+        if (node.items && node.items.length) walkNext(node.items);
+      }
+    };
+    walkNext(outline);
+    for (const ch of chapters) note(ch.page);
+    const left = next - page;
+    return { title: best.title, left: left > 0 ? left : 0 };
+  }
+  function pagesLeftText(n) {
+    if (!n) return '';
+    return n === 1 ? '1 page left' : n + ' pages left';
   }
   function renderHeading() {
     const book = (SESSION && SESSION.title) || 'Flipbook';
-    const chapter = chapterHere();
+    const view = chapterView();
+    const chapter = view.title;
+    const leftText = pagesLeftText(view.left);
     const paint = (el) => {
       if (!el) return;
       el.replaceChildren();
@@ -920,7 +944,13 @@
         mark.textContent = chapter;
         el.appendChild(mark);
       }
-      el.setAttribute('aria-label', chapter ? book + ', ' + chapter : book);
+      if (leftText) {
+        const remain = document.createElement('span');
+        remain.className = 'remain';
+        remain.textContent = leftText;
+        el.appendChild(remain);
+      }
+      el.setAttribute('aria-label', chapter ? book + ', ' + chapter + (leftText ? ', ' + leftText : '') : book);
     };
     paint($('#bookTitle'));
     paint($('#bookTitlePhone'));
@@ -929,9 +959,26 @@
       here.textContent = chapter;
       here.classList.toggle('hidden', !chapter);
     }
+    const left = $('#chapterLeft');
+    if (left) {
+      left.textContent = leftText;
+      left.classList.toggle('hidden', !leftText);
+    }
     const pocket = $('.bb-chapter');
     if (pocket) {
-      pocket.textContent = chapter;
+      pocket.replaceChildren();
+      if (chapter) {
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = chapter;
+        pocket.appendChild(name);
+        if (leftText) {
+          const remain = document.createElement('span');
+          remain.className = 'remain';
+          remain.textContent = leftText;
+          pocket.appendChild(remain);
+        }
+      }
       pocket.classList.toggle('hidden', !chapter);
     }
     if (!SESSION) document.title = 'Flipbook';

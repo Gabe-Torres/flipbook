@@ -26,6 +26,7 @@ input{font:inherit}
 .title:has(.chapter){flex:1 1 280px;max-width:52%}
 .title .bookname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 42%}
 .title .chapter{color:var(--accent);font-weight:500;margin-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 58%}
+.title .remain{flex:none;margin-left:8px;color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap}
 .title:not(:has(.chapter)) .bookname{flex:1 1 auto}
 .icon{background:var(--panel2);border:1px solid var(--line);border-radius:8px;height:34px;min-width:34px;padding:0 8px;transition:.15s;display:inline-flex;align-items:center;justify-content:center}
 .icon:hover{border-color:var(--accent);color:var(--accent)}
@@ -33,6 +34,7 @@ input{font:inherit}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .pageinfo{display:flex;align-items:center;gap:4px;color:var(--muted)}
 .pageinfo .here{color:var(--accent);font-weight:600;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.pageinfo .left{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
 @media (min-width:961px){#chapterHere{display:none!important}}
 .pageinfo input{width:56px;height:34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);text-align:center}
 .pageinfo input::-webkit-inner-spin-button{display:none}
@@ -161,9 +163,12 @@ body.phone .phonebar{display:flex;position:fixed;top:0;left:0;right:0;height:var
 .ptitle{font-weight:600;flex:1;display:flex;align-items:baseline;min-width:0;overflow:hidden}
 .ptitle .bookname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
 .ptitle .chapter{color:var(--accent);font-weight:500;margin-left:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
+.ptitle .remain{flex:none;margin-left:6px;color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
 .ptitle:not(:has(.chapter)) .bookname{flex:1 1 auto}
 .bb-chapter{display:none}
 body.phone.land .bottombar .bb-chapter:not(.hidden){display:block;font-size:9px;color:var(--accent);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.phone.land .bottombar .bb-chapter .name{display:block;overflow:hidden;text-overflow:ellipsis}
+body.phone.land .bottombar .bb-chapter .remain{display:block;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}
 body.phone .bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;height:var(--bottom);padding:0 var(--sar) var(--sab) var(--sal);background:var(--bar-solid);border-top:1px solid var(--line);z-index:25}
 .bottombar button{flex:1 1 0;min-width:0;border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;color:var(--text)}
 .bottombar button span{font-size:20px;line-height:24px}
