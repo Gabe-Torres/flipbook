@@ -1008,6 +1008,8 @@
     $('#btnDownloadPdf').onclick = () => SESSION && SESSION.onDownload && SESSION.onDownload();
     const saveCopy = $('#btnSaveCopy');
     if (saveCopy) saveCopy.onclick = () => SESSION && SESSION.onSaveCopy && SESSION.onSaveCopy();
+    const nextChapter = $('#btnNextChapter');
+    if (nextChapter) nextChapter.onclick = () => jumpNextUnfinished();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1117,6 +1119,7 @@
         case 'b': case 'B': e.preventDefault(); toggleBookmark(); break;
         case 'm': case 'M': openSheet('bookmarks'); break;
         case 'c': case 'C': openSheet('contents'); break;
+        case 'j': case 'J': e.preventDefault(); jumpNextUnfinished(); break;
         case 'h': case 'H': openSheet('notes'); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
         case 'n': case 'N':
@@ -1352,6 +1355,47 @@
     saveDone();
     renderContents();
     renderProgress();
+  }
+  function chapterStops() {
+    const stops = [];
+    const walk = (nodes) => {
+      for (const node of nodes || []) {
+        if (!node) continue;
+        const title = String(node.title || '').replace(/\s+/g, ' ').trim();
+        if (title && Number.isInteger(node.page) && node.page >= 0 && node.page < N) {
+          stops.push({ page: node.page, title, key: outlineKey(node.page, title) });
+        }
+        if (node.items && node.items.length) walk(node.items);
+      }
+    };
+    walk(outline);
+    for (const ch of chapters) {
+      const title = String(ch.title || '').replace(/\s+/g, ' ').trim();
+      if (!title || !Number.isInteger(ch.page) || ch.page < 0 || ch.page >= N) continue;
+      stops.push({ page: ch.page, title, key: chapterKey(ch.id) });
+    }
+    stops.sort((a, b) => a.page - b.page);
+    return stops;
+  }
+  function jumpNextUnfinished() {
+    if (!SESSION || !N) return;
+    const stops = chapterStops();
+    if (!stops.length) {
+      toast('This book has no chapters to check off.');
+      return;
+    }
+    const pages = visiblePages();
+    const page = pages.length ? pages[pages.length - 1] : current;
+    const next = stops.find((stop) => stop.page > page && !doneKeys.has(stop.key));
+    if (!next) {
+      const anyOpen = stops.some((stop) => !doneKeys.has(stop.key));
+      toast(anyOpen ? 'The unfinished chapters are behind this page.' : 'Every chapter is checked off.');
+      return;
+    }
+    rememberJump(next.page);
+    go(next.page, false);
+    if (phone) closeSheet('contents');
+    toast('Next: ' + next.title);
   }
   function doneToggle(key, title) {
     const on = doneKeys.has(key);

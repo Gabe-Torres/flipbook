@@ -137,6 +137,8 @@
 <section id="contentsSheet" class="sheet panel hidden" aria-label="Contents">
   <div class="sheethead"><b>Contents</b><button class="icon" type="button" data-close="contents" aria-label="Close">✕</button></div>
   <div class="sheetbody">
+    <button id="btnNextChapter" class="wide" type="button" data-shortcut="J" aria-keyshortcuts="J">Next unfinished</button>
+    <p class="muted small">J jumps to the next chapter you have not checked off.</p>
     <h4>In this PDF</h4>
     <div id="outlineList"></div>
     <p id="outlineEmpty" class="muted small">This PDF has no table of contents.</p>
@@ -230,7 +232,7 @@
     </div>
     <p class="muted small">A copy is one file with the PDF, bookmarks, notes, and chapters. Open it with Choose a PDF in another browser. Nothing is uploaded.</p>
     <h4>Keyboard</h4>
-    <p class="muted small keys">← → turn · Backspace back · A flip animation · Home/End · G go to page · / search · B bookmark · M bookmarks · C contents · H notes · N cursor · Z zoom · T thumbnails · F fullscreen</p>
+    <p class="muted small keys">← → turn · Backspace back · A flip animation · Home/End · G go to page · / search · B bookmark · M bookmarks · C contents · J next chapter · H notes · N cursor · Z zoom · T thumbnails · F fullscreen</p>
     <h4>Saved data</h4>
     <div class="row"><button id="btnResetData" class="danger" type="button">Clear bookmarks &amp; searches</button></div>
     <p class="muted small" id="versionInfo"></p>

@@ -240,6 +240,40 @@ try {
       && box && box.getAttribute('aria-pressed') === 'true'
       && window.__flipbook.current === 1;
   }, null, { timeout: 10000 });
+  await page.keyboard.press('j');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook.current === 1 && msg && msg.textContent === 'Every chapter is checked off.';
+  });
+  await page.click('#chapterList .done-toggle');
+  await page.waitForFunction(() => {
+    const row = document.querySelector('#chapterList .chapter-row');
+    return row && !row.classList.contains('done');
+  });
+  await page.click('#btnNextChapter');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 3
+      && msg && msg.textContent === 'Next: The lamp'
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 2';
+  });
+  await page.keyboard.press('j');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook.current === 3 && msg && msg.textContent === 'The unfinished chapters are behind this page.';
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => window.__flipbook.current === 1 && document.querySelector('#btnBack').classList.contains('hidden'));
+  await page.click('#chapterList .done-toggle');
+  await page.waitForFunction(async () => {
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const row = document.querySelector('#chapterList .chapter-row');
+    return book && Array.isArray(book.doneChapters) && book.doneChapters.length === 1
+      && row && row.classList.contains('done')
+      && window.__flipbook.current === 1;
+  }, null, { timeout: 10000 });
   await page.evaluate(async () => {
     const id = new URLSearchParams(location.hash.slice(1)).get('b');
     await BookDB.putOutline(id, [
