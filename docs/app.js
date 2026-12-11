@@ -884,26 +884,26 @@
   // including that page. The next contents entry, outline or one you added, ends the chapter.
   // A nested entry beats its parent on the same page. A chapter you added beats an outline entry there.
   function chapterView() {
-    const none = { title: '', left: 0 };
+    const none = { title: '', left: 0, key: '' };
     if (!SESSION || !N) return none;
     const pages = visiblePages();
     const page = pages.length ? pages[pages.length - 1] : current;
     let best = null;
-    const consider = (start, title, depth) => {
+    const consider = (start, title, depth, key) => {
       if (!Number.isInteger(start) || start < 0 || start > page || start >= N) return;
       const name = String(title || '').replace(/\s+/g, ' ').trim();
       if (!name) return;
-      if (!best || start > best.page || (start === best.page && depth > best.depth)) best = { page: start, title: name, depth };
+      if (!best || start > best.page || (start === best.page && depth > best.depth)) best = { page: start, title: name, depth, key };
     };
     const walk = (nodes, depth) => {
       for (const node of nodes || []) {
         if (!node) continue;
-        consider(node.page, node.title, depth);
+        consider(node.page, node.title, depth, outlineKey(node.page, node.title));
         if (node.items && node.items.length) walk(node.items, depth + 1);
       }
     };
     walk(outline, 0);
-    for (const ch of chapters) consider(ch.page, ch.title, 1000);
+    for (const ch of chapters) consider(ch.page, ch.title, 1000, chapterKey(ch.id));
     if (!best) return none;
     let next = N;
     const note = (start) => {
@@ -920,7 +920,7 @@
     walkNext(outline);
     for (const ch of chapters) note(ch.page);
     const left = next - page;
-    return { title: best.title, left: left > 0 ? left : 0 };
+    return { title: best.title, left: left > 0 ? left : 0, key: best.key };
   }
   function pagesLeftText(n) {
     if (!n) return '';
@@ -983,6 +983,29 @@
     }
     if (!SESSION) document.title = 'Flipbook';
     else document.title = chapter ? chapter + ' — ' + book : (book === 'Flipbook' ? 'Flipbook' : book + ' — Flipbook');
+    renderDoneChapter();
+  }
+  function renderDoneChapter() {
+    const btn = $('#btnDoneChapter');
+    if (!btn) return;
+    const view = chapterView();
+    const on = !!(view.key && doneKeys.has(view.key));
+    btn.disabled = !view.key;
+    btn.textContent = on ? 'Open this chapter again' : 'Check off this chapter';
+    btn.setAttribute('aria-label', view.key
+      ? (on ? 'Mark ' + view.title + ' unfinished' : 'Mark ' + view.title + ' finished')
+      : 'No chapter has started on this page');
+  }
+  function toggleChapterHere() {
+    if (!SESSION || !N) return;
+    const view = chapterView();
+    if (!view.key) {
+      toast('No chapter has started on this page.');
+      return;
+    }
+    const on = doneKeys.has(view.key);
+    toggleDone(view.key);
+    toast(on ? view.title + ' is open again.' : view.title + ' is finished.');
   }
   function applyTexts(texts) {
     DATA = { pages: texts.map((text) => ({ text: text || '' })) };
@@ -1010,6 +1033,8 @@
     if (saveCopy) saveCopy.onclick = () => SESSION && SESSION.onSaveCopy && SESSION.onSaveCopy();
     const nextChapter = $('#btnNextChapter');
     if (nextChapter) nextChapter.onclick = () => jumpNextUnfinished();
+    const doneChapter = $('#btnDoneChapter');
+    if (doneChapter) doneChapter.onclick = () => toggleChapterHere();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1120,6 +1145,7 @@
         case 'm': case 'M': openSheet('bookmarks'); break;
         case 'c': case 'C': openSheet('contents'); break;
         case 'j': case 'J': e.preventDefault(); jumpNextUnfinished(); break;
+        case 'd': case 'D': e.preventDefault(); toggleChapterHere(); break;
         case 'h': case 'H': openSheet('notes'); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
         case 'n': case 'N':
@@ -1355,6 +1381,7 @@
     saveDone();
     renderContents();
     renderProgress();
+    renderDoneChapter();
   }
   function chapterStops() {
     const stops = [];

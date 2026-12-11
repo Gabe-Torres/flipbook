@@ -240,6 +240,14 @@ try {
       && box && box.getAttribute('aria-pressed') === 'true'
       && window.__flipbook.current === 1;
   }, null, { timeout: 10000 });
+  await page.keyboard.press('d');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const row = document.querySelector('#chapterList .chapter-row');
+    return window.__flipbook.current === 1
+      && msg && msg.textContent === 'No chapter has started on this page.'
+      && row && row.classList.contains('done');
+  });
   await page.keyboard.press('j');
   await page.waitForFunction(() => {
     const msg = document.querySelector('#toast .msg');
@@ -258,6 +266,28 @@ try {
       && msg && msg.textContent === 'Next: The lamp'
       && back && !back.classList.contains('hidden') && back.textContent === 'Back to 2';
   });
+  await page.keyboard.press('d');
+  await page.waitForFunction(async () => {
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const tick = document.querySelector('.progress-tick');
+    const msg = document.querySelector('#toast .msg');
+    return book && Array.isArray(book.doneChapters) && book.doneChapters.length === 1
+      && tick && tick.classList.contains('done')
+      && msg && msg.textContent === 'The lamp is finished.'
+      && window.__flipbook.current === 3;
+  }, null, { timeout: 10000 });
+  await page.keyboard.press('d');
+  await page.waitForFunction(async () => {
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const tick = document.querySelector('.progress-tick');
+    const msg = document.querySelector('#toast .msg');
+    return book && Array.isArray(book.doneChapters) && book.doneChapters.length === 0
+      && tick && !tick.classList.contains('done')
+      && msg && msg.textContent === 'The lamp is open again.'
+      && window.__flipbook.current === 3;
+  }, null, { timeout: 10000 });
   await page.keyboard.press('j');
   await page.waitForFunction(() => {
     const msg = document.querySelector('#toast .msg');

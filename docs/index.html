@@ -138,7 +138,7 @@
   <div class="sheethead"><b>Contents</b><button class="icon" type="button" data-close="contents" aria-label="Close">✕</button></div>
   <div class="sheetbody">
     <button id="btnNextChapter" class="wide" type="button" data-shortcut="J" aria-keyshortcuts="J">Next unfinished</button>
-    <p class="muted small">J jumps to the next chapter you have not checked off.</p>
+    <p class="muted small">J jumps to the next chapter you have not checked off. D checks off the chapter you are in.</p>
     <h4>In this PDF</h4>
     <div id="outlineList"></div>
     <p id="outlineEmpty" class="muted small">This PDF has no table of contents.</p>
@@ -225,6 +225,7 @@
     <div class="row"><input id="menuPage" type="number" inputmode="numeric" min="1" placeholder="Page #" data-shortcut="G" aria-keyshortcuts="G" aria-label="Go to page"><button id="menuGo" type="button">Go</button></div>
     <h4>This book</h4>
     <div class="row">
+      <button class="wide" id="btnDoneChapter" type="button" data-shortcut="D" aria-keyshortcuts="D">Check off this chapter</button>
       <button class="wide" id="btnDownloadPdf" type="button">Download original PDF</button>
       <button class="wide" id="btnSaveCopy" type="button">Save a copy</button>
       <button class="wide" id="btnOcr" type="button">Recognize text (English OCR)</button>
@@ -232,7 +233,7 @@
     </div>
     <p class="muted small">A copy is one file with the PDF, bookmarks, notes, and chapters. Open it with Choose a PDF in another browser. Nothing is uploaded.</p>
     <h4>Keyboard</h4>
-    <p class="muted small keys">← → turn · Backspace back · A flip animation · Home/End · G go to page · / search · B bookmark · M bookmarks · C contents · J next chapter · H notes · N cursor · Z zoom · T thumbnails · F fullscreen</p>
+    <p class="muted small keys">← → turn · Backspace back · A flip animation · Home/End · G go to page · / search · B bookmark · M bookmarks · C contents · J next chapter · D check off · H notes · N cursor · Z zoom · T thumbnails · F fullscreen</p>
     <h4>Saved data</h4>
     <div class="row"><button id="btnResetData" class="danger" type="button">Clear bookmarks &amp; searches</button></div>
     <p class="muted small" id="versionInfo"></p>
