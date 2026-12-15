@@ -327,8 +327,31 @@ try {
       && document.title === 'The lamp — Harbor Notes'
       && document.querySelector('#pageInput').value === '6';
   });
+  await page.keyboard.press('s');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 3
+      && msg && msg.textContent === 'Start: The lamp'
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 6';
+  });
+  await page.keyboard.press('s');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 3
+      && msg && msg.textContent === 'This is the start of The lamp.'
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 6';
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => window.__flipbook.current === 5 && document.querySelector('#btnBack').classList.contains('hidden'));
   await page.evaluate(() => window.__flipbook.go(1, false));
   await page.waitForFunction(() => window.__flipbook.current === 1 && !document.querySelector('#bookTitle .chapter') && !document.querySelector('#bookTitle .remain') && document.title === 'Harbor Notes — Flipbook');
+  await page.keyboard.press('s');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook.current === 1 && msg && msg.textContent === 'No chapter has started on this page.';
+  });
   await page.click('[data-open="contents"]');
   await page.click('#chapterList .jump');
   await page.waitForFunction(() => {

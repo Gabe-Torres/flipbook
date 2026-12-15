@@ -884,7 +884,7 @@
   // including that page. The next contents entry, outline or one you added, ends the chapter.
   // A nested entry beats its parent on the same page. A chapter you added beats an outline entry there.
   function chapterView() {
-    const none = { title: '', left: 0, key: '' };
+    const none = { title: '', left: 0, key: '', page: -1 };
     if (!SESSION || !N) return none;
     const pages = visiblePages();
     const page = pages.length ? pages[pages.length - 1] : current;
@@ -920,7 +920,7 @@
     walkNext(outline);
     for (const ch of chapters) note(ch.page);
     const left = next - page;
-    return { title: best.title, left: left > 0 ? left : 0, key: best.key };
+    return { title: best.title, left: left > 0 ? left : 0, key: best.key, page: best.page };
   }
   function pagesLeftText(n) {
     if (!n) return '';
@@ -984,6 +984,7 @@
     if (!SESSION) document.title = 'Flipbook';
     else document.title = chapter ? chapter + ' — ' + book : (book === 'Flipbook' ? 'Flipbook' : book + ' — Flipbook');
     renderDoneChapter();
+    renderChapterStart();
   }
   function renderDoneChapter() {
     const btn = $('#btnDoneChapter');
@@ -1006,6 +1007,30 @@
     const on = doneKeys.has(view.key);
     toggleDone(view.key);
     toast(on ? view.title + ' is open again.' : view.title + ' is finished.');
+  }
+  function renderChapterStart() {
+    const btn = $('#btnChapterStart');
+    if (!btn) return;
+    const view = chapterView();
+    btn.disabled = !view.key;
+    btn.setAttribute('aria-label', view.key
+      ? 'Go to the start of ' + view.title
+      : 'No chapter has started on this page');
+  }
+  function jumpChapterStart() {
+    if (!SESSION || !N) return;
+    const view = chapterView();
+    if (!view.key) {
+      toast('No chapter has started on this page.');
+      return;
+    }
+    if (visiblePages().includes(view.page)) {
+      toast('This is the start of ' + view.title + '.');
+      return;
+    }
+    rememberJump(view.page);
+    go(view.page, false);
+    toast('Start: ' + view.title);
   }
   function applyTexts(texts) {
     DATA = { pages: texts.map((text) => ({ text: text || '' })) };
@@ -1035,6 +1060,8 @@
     if (nextChapter) nextChapter.onclick = () => jumpNextUnfinished();
     const doneChapter = $('#btnDoneChapter');
     if (doneChapter) doneChapter.onclick = () => toggleChapterHere();
+    const chapterStart = $('#btnChapterStart');
+    if (chapterStart) chapterStart.onclick = () => jumpChapterStart();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1146,6 +1173,7 @@
         case 'c': case 'C': openSheet('contents'); break;
         case 'j': case 'J': e.preventDefault(); jumpNextUnfinished(); break;
         case 'd': case 'D': e.preventDefault(); toggleChapterHere(); break;
+        case 's': case 'S': e.preventDefault(); jumpChapterStart(); break;
         case 'h': case 'H': openSheet('notes'); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
         case 'n': case 'N':
