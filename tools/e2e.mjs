@@ -190,6 +190,31 @@ try {
     };
   });
   if (paperOff.saved === '1' || !paperOff.silent || !paperOff.moved) await fail('paper sound stayed on: ' + JSON.stringify(paperOff));
+  const dimStartsOff = await page.locator('#pageDim').isChecked();
+  if (dimStartsOff) await fail('page dim should start off');
+  await page.click('#pageDim');
+  const dimOn = await page.evaluate(() => ({
+    saved: localStorage.getItem('flipbook.dim'),
+    attr: document.documentElement.getAttribute('data-page'),
+    book: getComputedStyle(document.querySelector('#book')).filter,
+    frame: getComputedStyle(document.querySelector('#zFrame')).filter,
+    library: getComputedStyle(document.querySelector('#library')).filter,
+    toast: document.querySelector('#toast .msg') && document.querySelector('#toast .msg').textContent
+  }));
+  if (dimOn.saved !== '1' || dimOn.attr !== 'dim' || !/sepia/.test(dimOn.book) || !/sepia/.test(dimOn.frame) || dimOn.library !== 'none') {
+    await fail('page dim did not warm the sheet: ' + JSON.stringify(dimOn));
+  }
+  if (dimOn.toast !== 'Page dimmed') await fail('page dim toast: ' + dimOn.toast);
+  await page.click('#pageDim');
+  const dimOff = await page.evaluate(() => ({
+    saved: localStorage.getItem('flipbook.dim'),
+    attr: document.documentElement.getAttribute('data-page'),
+    book: getComputedStyle(document.querySelector('#book')).filter,
+    toast: document.querySelector('#toast .msg') && document.querySelector('#toast .msg').textContent
+  }));
+  if (dimOff.saved === '1' || dimOff.attr || dimOff.book !== 'none' || dimOff.toast !== 'Page at full brightness') {
+    await fail('page dim stayed on: ' + JSON.stringify(dimOff));
+  }
   await page.click('#animSeg [data-anim="on"]');
   await page.click('[data-close="menu"]');
   await page.evaluate(() => window.__flipbook.go(1, false));

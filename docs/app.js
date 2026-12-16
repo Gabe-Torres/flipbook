@@ -220,6 +220,20 @@
   function paperOn() {
     try { return localStorage.getItem('flipbook.paper') === '1'; } catch (e) { return false; }
   }
+  function pageDimOn() {
+    try { return localStorage.getItem('flipbook.dim') === '1'; } catch (e) { return false; }
+  }
+  function applyPageDim() {
+    if (pageDimOn()) document.documentElement.setAttribute('data-page', 'dim');
+    else document.documentElement.removeAttribute('data-page');
+  }
+  function setPageDim(on, announce) {
+    try { localStorage.setItem('flipbook.dim', on ? '1' : '0'); } catch (e) {}
+    applyPageDim();
+    renderMenu();
+    if (announce) toast(on ? 'Page dimmed' : 'Page at full brightness');
+  }
+  applyPageDim();
   function playPaperSound() {
     if (!paperOn() || !window.Fairy || !Fairy.playPaper) return;
     Fairy.playPaper();
@@ -834,6 +848,8 @@
     });
     const paper = $('#paperSound');
     if (paper) paper.checked = paperOn();
+    const dim = $('#pageDim');
+    if (dim) dim.checked = pageDimOn();
     const version = $('#versionInfo');
     if (version) version.textContent = `Version ${V.version}`;
     const menuPage = $('#menuPage');
@@ -1075,6 +1091,8 @@
     $$('#animSeg button').forEach((b) => b.onclick = () => setPageTurn(b.dataset.anim === 'on', true));
     const paperBox = $('#paperSound');
     if (paperBox) paperBox.onchange = (e) => setPaper(e.target.checked);
+    const dimBox = $('#pageDim');
+    if (dimBox) dimBox.onchange = (e) => setPageDim(e.target.checked, true);
     $$('#themeSeg button').forEach((b) => b.onclick = () => { if (window.Theme) { Theme.set(b.dataset.theme); renderMenu(); } });
     $$('#markSeg button').forEach((b) => b.onclick = () => setAnnoMode(b.dataset.mode));
     const chapterForm = $('#chapterForm');

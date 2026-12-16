@@ -78,6 +78,8 @@ mark{background:var(--mark-bg);color:var(--mark);border-radius:2px;padding:0 1px
 body.sb #stage{left:calc(170px + var(--sal))}
 #bookWrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 #book{box-shadow:var(--book-shadow);min-width:0!important;min-height:0!important}
+html[data-page="dim"] #book,
+html[data-page="dim"] #zFrame{filter:sepia(.35) brightness(.78)}
 #book.curl-back{transform:scaleX(-1)}
 #book.curl-back .page img{transform:scaleX(-1)}
 .page{background:#f4efe2;overflow:hidden}

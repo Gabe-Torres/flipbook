@@ -19,6 +19,7 @@
   root.setAttribute('data-theme', theme);
   root.setAttribute('data-theme-choice', choice);
   root.style.colorScheme = theme;
+  try { if (localStorage.getItem('flipbook.dim') === '1') root.setAttribute('data-page', 'dim'); } catch (e) {}
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'light' ? '#efeae1' : '#0f1115');
 })();
@@ -204,6 +205,8 @@
       <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
       <button type="button" data-theme="system" aria-pressed="true">System</button>
     </div>
+    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pageDim"> Dim the page</label></div>
+    <p class="muted small">The sheet warms and darkens. Menus stay as they are. This stays in this browser and is not written into the PDF.</p>
     <div class="fairy-opts">
       <h4>Cursor <span class="muted">(N)</span></h4>
       <div class="seg" id="fairySeg" data-shortcut="N" aria-keyshortcuts="N">
