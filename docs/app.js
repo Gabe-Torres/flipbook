@@ -17,6 +17,7 @@
   let doneKeys = new Set();
   let annotations = [];
   let annoMode = 'read';
+  let activeNote = '';
   let chapterEdit = '';
   let noteEdit = null;
   let markDrag = null;
@@ -1048,6 +1049,45 @@
     go(view.page, false);
     toast('Start: ' + view.title);
   }
+  function noteLabel(mark) {
+    if (mark.kind === 'note') {
+      const text = String(mark.text || '').replace(/\s+/g, ' ').trim();
+      return (text || 'Empty note').slice(0, 80);
+    }
+    return 'Highlight on page ' + (mark.page + 1);
+  }
+  function jumpNextNote() {
+    if (!SESSION || !N) return;
+    if (!annotations.length) {
+      toast('This book has no notes.');
+      return;
+    }
+    const pages = visiblePages();
+    const first = pages.length ? pages[0] : current;
+    const last = pages.length ? pages[pages.length - 1] : current;
+    const at = activeNote ? annotations.findIndex((mark) => mark.id === activeNote) : -1;
+    let start;
+    if (at >= 0 && annotations[at].page >= first && annotations[at].page <= last) start = at + 1;
+    else {
+      start = annotations.findIndex((mark) => mark.page >= first);
+      if (start < 0) start = annotations.length;
+    }
+    const next = annotations[start];
+    if (!next) {
+      const here = at >= 0 && annotations[at].page >= first && annotations[at].page <= last;
+      toast(here ? 'No notes after this one.' : 'The notes are behind this page.');
+      return;
+    }
+    activeNote = next.id;
+    if (!pages.includes(next.page)) {
+      rememberJump(next.page);
+      go(next.page, false);
+    }
+    if (phone) closeSheet('notes');
+    paintMarks();
+    renderNotes();
+    toast('Next: ' + noteLabel(next));
+  }
   function applyTexts(texts) {
     DATA = { pages: texts.map((text) => ({ text: text || '' })) };
     N = DATA.pages.length;
@@ -1078,6 +1118,8 @@
     if (doneChapter) doneChapter.onclick = () => toggleChapterHere();
     const chapterStart = $('#btnChapterStart');
     if (chapterStart) chapterStart.onclick = () => jumpChapterStart();
+    const nextNote = $('#btnNextNote');
+    if (nextNote) nextNote.onclick = () => jumpNextNote();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1193,6 +1235,7 @@
         case 'd': case 'D': e.preventDefault(); toggleChapterHere(); break;
         case 's': case 'S': e.preventDefault(); jumpChapterStart(); break;
         case 'h': case 'H': openSheet('notes'); break;
+        case 'k': case 'K': e.preventDefault(); jumpNextNote(); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
         case 'n': case 'N':
           if (window.Fairy) {
@@ -1232,7 +1275,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.mark = mark.id;
-    btn.className = mark.kind === 'note' ? 'mark-note' : 'mark-area';
+    btn.className = (mark.kind === 'note' ? 'mark-note' : 'mark-area') + (mark.id === activeNote ? ' current' : '');
     btn.style.left = (mark.x * 100) + '%';
     btn.style.top = (mark.y * 100) + '%';
     if (mark.kind === 'area') {
@@ -1612,7 +1655,7 @@
     }
     annotations.forEach((mark) => {
       const row = document.createElement('div');
-      row.className = 'note-row';
+      row.className = 'note-row' + (mark.id === activeNote ? ' on' : '');
       const jump = document.createElement('button');
       jump.type = 'button';
       jump.className = 'jump';
@@ -1847,6 +1890,7 @@
     showJumpBack();
     doneKeys = new Set();
     annotations = [];
+    activeNote = '';
     annoMode = 'read';
     chapterEdit = '';
     const banner = $('#annoBanner');

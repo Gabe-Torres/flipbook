@@ -242,6 +242,7 @@ label.filepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;
 body.annotating .marks{pointer-events:auto;touch-action:none}
 .mark-area,.mark-draft{position:absolute;box-sizing:border-box;border-radius:2px}
 .mark-area{background:rgba(212,175,55,.38);border:2px solid #8a6410;padding:0;min-width:0;min-height:0}
+.mark-area.current,.mark-note.current{outline:3px solid var(--progress);outline-offset:2px;z-index:4}
 .mark-draft{border:2px dashed #8a6410;background:rgba(212,175,55,.28);pointer-events:none}
 .mark-note{position:absolute;width:36px;height:36px;margin:-30px 0 0 -8px;border-radius:10px 10px 10px 3px;border:2px solid #1a1405;background:var(--accent-fill);color:var(--accent-ink);font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.28);padding:0}
 body:not(.annotating) .mark-area,body:not(.annotating) .mark-note{pointer-events:none}
@@ -270,6 +271,7 @@ body:not(.annotating) .mark-area,body:not(.annotating) .mark-note{pointer-events
 .chapter-row.done .toc-label,.toc-row.done .toc-label{color:var(--muted)}
 .sheetbody .mini{height:36px;min-width:36px;padding:0 10px}
 .note-row .kind{color:var(--accent);font-size:12px;font-weight:700}
+.note-row.on .jump{box-shadow:inset 0 0 0 2px var(--progress)}
 #noteText{width:100%;min-height:120px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 12px;font-size:16px;line-height:1.4;resize:vertical}
 #markSeg{margin-bottom:8px}
 #markSeg button.on{background:var(--accent-fill);color:var(--accent-ink)}

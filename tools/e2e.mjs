@@ -470,6 +470,18 @@ try {
   await page.evaluate(() => window.__flipbook.go(3, false));
   await page.waitForFunction(() => window.__flipbook.current === 3);
   await shot('bookmarks.png');
+  await page.keyboard.press('k');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook.current === 3 && msg && msg.textContent === 'This book has no notes.';
+  });
+  const noteIds = await page.evaluate(async () => {
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const area = await BookDB.putAnnotation({ bookId: id, page: 1, kind: 'area', x: 0.1, y: 0.2, w: 0.3, h: 0.08, text: '' });
+    const here = await BookDB.putAnnotation({ bookId: id, page: 3, kind: 'note', x: 0.2, y: 0.4, text: 'Bring the compass' });
+    const later = await BookDB.putAnnotation({ bookId: id, page: 5, kind: 'note', x: 0.3, y: 0.2, text: 'Last lamp' });
+    return [area.id, here.id, later.id];
+  });
 
   await page.evaluate(async () => {
     const blob = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
@@ -482,6 +494,39 @@ try {
     return msg && /Resumed at page 4/.test(msg.textContent || '');
   }, null, { timeout: 10000 });
   await page.waitForFunction(() => window.__flipbook && window.__flipbook.current === 3);
+  await page.keyboard.press('k');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    const mark = document.querySelector('#book .mark-note.current');
+    return window.__flipbook.current === 3
+      && msg && msg.textContent === 'Next: Bring the compass'
+      && back && back.classList.contains('hidden')
+      && mark && mark.getAttribute('aria-label') === 'Note: Bring the compass';
+  });
+  await page.keyboard.press('k');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    const mark = document.querySelector('#book .mark-note.current');
+    return window.__flipbook.current === 5
+      && msg && msg.textContent === 'Next: Last lamp'
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 4'
+      && mark && mark.getAttribute('aria-label') === 'Note: Last lamp';
+  });
+  await page.keyboard.press('k');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 5
+      && msg && msg.textContent === 'No notes after this one.'
+      && back && back.textContent === 'Back to 4';
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => window.__flipbook.current === 3 && document.querySelector('#btnBack').classList.contains('hidden'));
+  await page.evaluate(async (ids) => {
+    for (const id of ids) await BookDB.deleteAnnotation(id);
+  }, noteIds);
   const marksAfter = await page.evaluate(() => window.__flipbook.bookmarks.map((mark) => mark.label));
   console.log('bookmarks after reload', marksAfter);
   if (!marksAfter.includes('Copper bell')) await fail('bookmark did not survive reload');
