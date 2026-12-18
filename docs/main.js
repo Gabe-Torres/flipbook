@@ -133,6 +133,7 @@
       bookmarks: book.bookmarks || [],
       recent: book.recent || [],
       doneChapters: Array.isArray(book.doneChapters) ? book.doneChapters : [],
+      turns: book.turns && typeof book.turns === 'object' && !Array.isArray(book.turns) ? book.turns : {},
       explicitPage: explicitPage == null ? null : explicitPage,
       hasPdf: !!book.hasPdf,
       showOcr: book.ocr !== 'done' && !!sparse,
@@ -360,6 +361,19 @@
     });
   }
 
+  function cleanTurns(raw, pageCount) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((key) => {
+      if (!/^\d+$/.test(key)) return;
+      const page = pageInBook(Number(key), pageCount);
+      const quarter = raw[key] | 0;
+      if (page == null || quarter < 1 || quarter > 3) return;
+      out[page] = quarter;
+    });
+    return out;
+  }
+
   function pageInBook(value, pageCount) {
     if (value == null || value === '') return null;
     const n = value | 0;
@@ -457,6 +471,8 @@
       zoom: Math.min(8, Math.max(0.25, Number(meta.zoom) || book.zoom || 1))
     };
     if (lastPage != null) patch.lastPage = lastPage;
+    const turns = cleanTurns(meta.turns, pageCount);
+    if (Object.keys(turns).length) patch.turns = turns;
     if (restoredText) patch.ocr = 'done';
     else if (meta.ocr === 'skipped') patch.ocr = 'skipped';
     await BookDB.patchBook(id, patch);
@@ -575,6 +591,8 @@
       }))
     };
     if (Array.isArray(outline) && outline.length) meta.outline = outline;
+    const turns = cleanTurns(book.turns, book.pageCount || 0);
+    if (Object.keys(turns).length) meta.turns = turns;
     if (book.ocr === 'done' || book.ocr === 'skipped') meta.ocr = book.ocr;
     if (book.ocr === 'done') {
       const texts = await BookDB.getTexts(id);

@@ -82,6 +82,13 @@ html[data-page="dim"] #book,
 html[data-page="dim"] #zFrame{filter:sepia(.35) brightness(.78)}
 #book.curl-back{transform:scaleX(-1)}
 #book.curl-back .page img{transform:scaleX(-1)}
+.page[data-turn="1"] > img,.page[data-turn="1"] > .search-glows,.page[data-turn="1"] > .marks,.thumb[data-turn="1"] > img,.result[data-turn="1"] > img,#zFrame[data-turn="1"]{transform:rotate(90deg) scale(var(--page-aspect))}
+.page[data-turn="2"] > img,.page[data-turn="2"] > .search-glows,.page[data-turn="2"] > .marks,.thumb[data-turn="2"] > img,.result[data-turn="2"] > img,#zFrame[data-turn="2"]{transform:rotate(180deg)}
+.page[data-turn="3"] > img,.page[data-turn="3"] > .search-glows,.page[data-turn="3"] > .marks,.thumb[data-turn="3"] > img,.result[data-turn="3"] > img,#zFrame[data-turn="3"]{transform:rotate(270deg) scale(var(--page-aspect))}
+.thumb[data-turn] > img,.result[data-turn] > img{object-fit:contain}
+#book.curl-back .page[data-turn="1"] > img,#book.curl-back .page[data-turn="1"] > .search-glows,#book.curl-back .page[data-turn="1"] > .marks{transform:scaleX(-1) rotate(90deg) scale(var(--page-aspect))}
+#book.curl-back .page[data-turn="2"] > img,#book.curl-back .page[data-turn="2"] > .search-glows,#book.curl-back .page[data-turn="2"] > .marks{transform:scaleX(-1) rotate(180deg)}
+#book.curl-back .page[data-turn="3"] > img,#book.curl-back .page[data-turn="3"] > .search-glows,#book.curl-back .page[data-turn="3"] > .marks{transform:scaleX(-1) rotate(270deg) scale(var(--page-aspect))}
 .page{background:#f4efe2;overflow:hidden}
 .page img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none;filter:none}
 .page.--left{box-shadow:inset -18px 0 30px -18px rgba(0,0,0,.45)}

@@ -87,6 +87,55 @@
   }
   function saveBookmarks() { if (SESSION && SESSION.onBookmarks) SESSION.onBookmarks(bookmarks.slice()); }
   function saveRecent() { if (SESSION && SESSION.onRecent) SESSION.onRecent(recent.slice()); }
+  let turns = {};
+  function cleanTurns(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((key) => {
+      const page = Number(key);
+      const quarter = raw[key] | 0;
+      if (!Number.isInteger(page) || page < 0 || page >= N || quarter < 1 || quarter > 3) return;
+      out[page] = quarter;
+    });
+    return out;
+  }
+  function turnOf(page) {
+    const quarter = turns[page] | 0;
+    return quarter >= 1 && quarter <= 3 ? quarter : 0;
+  }
+  function applyTurn(el, page) {
+    if (!el) return;
+    const quarter = turnOf(page);
+    if (quarter) el.dataset.turn = String(quarter);
+    else delete el.dataset.turn;
+  }
+  function paintTurns() {
+    $$('#book .page').forEach((el) => applyTurn(el, +el.dataset.i));
+    $$('#thumbs .thumb').forEach((el) => applyTurn(el, +el.dataset.i));
+    $$('.result').forEach((el) => applyTurn(el, +el.dataset.i));
+    applyTurn($('#zFrame'), zPage);
+  }
+  function saveTurns() {
+    if (SESSION && SESSION.onState) SESSION.onState({ turns: { ...turns } });
+  }
+  function turnMessage(page, quarter) {
+    const n = page + 1;
+    if (quarter === 1) return 'Page ' + n + ' turned right.';
+    if (quarter === 2) return 'Page ' + n + ' upside down.';
+    if (quarter === 3) return 'Page ' + n + ' turned left.';
+    return 'Page ' + n + ' upright.';
+  }
+  function turnPage(page) {
+    if (!SESSION || !N) return;
+    page = page == null ? current : page | 0;
+    if (page < 0 || page >= N) return;
+    const next = (turnOf(page) + 1) % 4;
+    if (next === 0) delete turns[page];
+    else turns[page] = next;
+    paintTurns();
+    saveTurns();
+    toast(turnMessage(page, next));
+  }
 
   function detectDevice() {
     const coarsePointer = matchMedia('(pointer: coarse)').matches;
@@ -157,6 +206,7 @@
     });
     renderRibbons();
     paintMarks();
+    paintTurns();
     onPage(flip.getCurrentPageIndex());
   }
   function relayout(force) {
@@ -463,6 +513,7 @@
     $('#zLabel').textContent = `Page ${i + 1}`;
     paintZoomMarks();
     paintSearchGlows();
+    paintTurns();
   }
   function fitWidth() { const s = $('#zScroll'); return Math.min(s.clientWidth - (phone ? 8 : 40), (s.clientHeight - (phone ? 8 : 40)) / RATIO); }
   function zoomApply() {
@@ -535,6 +586,7 @@
     }
     box.appendChild(frag);
     layoutThumbs();
+    paintTurns();
   }
   function layoutThumbs() {
     const grid = $('#thumbs');
@@ -833,6 +885,7 @@
       r.onclick = (e) => { e.stopPropagation(); addRecent(q); setActive(+r.dataset.k); const spot = searchSpots().findIndex((item) => item.page === +r.dataset.i); activeSpot = spot; rememberJump(+r.dataset.i); go(+r.dataset.i); paintSearchGlows(); if (phone) closeSheet('search'); };
     });
     paintSearchGlows();
+    paintTurns();
   }
   function setActive(k) {
     activeIdx = k; $$('.result').forEach((r) => r.classList.toggle('active', +r.dataset.k === k));
@@ -1120,6 +1173,8 @@
     if (chapterStart) chapterStart.onclick = () => jumpChapterStart();
     const nextNote = $('#btnNextNote');
     if (nextNote) nextNote.onclick = () => jumpNextNote();
+    const turnBtn = $('#btnTurnPage');
+    if (turnBtn) turnBtn.onclick = () => turnPage();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1212,6 +1267,7 @@
       if (zoomOpen()) {
         if (e.key === 'Escape') zoomClose(); else if (e.key === '+' || e.key === '=') zoomBy(1.25); else if (e.key === '-') zoomBy(1 / 1.25);
         else if (e.key === 'ArrowRight') zStep(1); else if (e.key === 'ArrowLeft') zStep(-1);
+        else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); turnPage(zPage); }
         return;
       }
       if (e.key === 'Escape' && anySheetOpen()) { closeAll(); return; }
@@ -1237,6 +1293,7 @@
         case 'h': case 'H': openSheet('notes'); break;
         case 'k': case 'K': e.preventDefault(); jumpNextNote(); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
+        case 'r': case 'R': e.preventDefault(); turnPage(); break;
         case 'n': case 'N':
           if (window.Fairy) {
             if (!Fairy.supported) toast('A custom cursor needs a mouse or trackpad');
@@ -1830,6 +1887,7 @@
     bookmarks = (session.bookmarks || []).map((b) => ({ ...b }));
     recent = (session.recent || []).slice();
     bookId = session.bookId || '';
+    turns = cleanTurns(session.turns);
     outline = Array.isArray(session.outline) ? session.outline : [];
     chapters = Array.isArray(session.chapters) ? session.chapters.map((ch) => ({ ...ch })) : [];
     doneKeys = new Set(Array.isArray(session.doneChapters) ? session.doneChapters : []);
@@ -1892,6 +1950,7 @@
     annotations = [];
     activeNote = '';
     annoMode = 'read';
+    turns = {};
     chapterEdit = '';
     const banner = $('#annoBanner');
     if (banner) banner.classList.add('hidden');
