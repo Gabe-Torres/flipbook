@@ -9,7 +9,7 @@
   let RATIO = 1.35;
   let epoch = 0;
   let bookmarks = [];
-  let returnPage = null;
+  let trail = [];
   let recent = [];
   let bookId = '';
   let outline = [];
@@ -303,22 +303,24 @@
   function showJumpBack() {
     const btn = $('#btnBack');
     if (!btn) return;
-    const on = returnPage != null;
-    btn.classList.toggle('hidden', !on);
-    if (!on) return;
-    btn.textContent = 'Back to ' + (returnPage + 1);
-    btn.setAttribute('aria-label', 'Back to page ' + (returnPage + 1));
+    const dest = trail.length ? trail[trail.length - 1] : null;
+    btn.classList.toggle('hidden', dest == null);
+    if (dest == null) return;
+    btn.textContent = 'Back to ' + (dest + 1);
+    btn.setAttribute('aria-label', 'Back to page ' + (dest + 1));
   }
   function rememberJump(dest) {
     dest = dest | 0;
     if (dest === current || dest < 0 || dest >= N) return;
-    returnPage = current;
+    if (trail[trail.length - 1] !== current) {
+      trail.push(current);
+      if (trail.length > 8) trail.shift();
+    }
     showJumpBack();
   }
   function jumpBack() {
-    if (returnPage == null) return;
-    const dest = returnPage;
-    returnPage = null;
+    if (!trail.length) return;
+    const dest = trail.pop();
     showJumpBack();
     go(dest, false);
     toast('Back to page ' + (dest + 1));
@@ -1276,7 +1278,7 @@
         case 'ArrowRight': case 'PageDown': case ' ': e.preventDefault(); next(); break;
         case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
         case 'Home': go(0, false); break;
-        case 'Backspace': if (returnPage != null) { e.preventDefault(); jumpBack(); } break;
+        case 'Backspace': if (trail.length) { e.preventDefault(); jumpBack(); } break;
         case 'End': go(N - 1, false); break;
         case '/': e.preventDefault(); openSheet('search'); break;
         case 'Enter': if (lastHits.length) { e.preventDefault(); stepSearch(1); } break;
@@ -1944,7 +1946,7 @@
     bookId = '';
     outline = [];
     chapters = [];
-    returnPage = null;
+    trail = [];
     showJumpBack();
     doneKeys = new Set();
     annotations = [];

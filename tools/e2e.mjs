@@ -383,6 +383,23 @@ try {
     const back = document.querySelector('#btnBack');
     return window.__flipbook.current === 3 && back && !back.classList.contains('hidden') && back.textContent === 'Back to 2';
   });
+  await page.fill('#searchInput', 'marigold');
+  await page.waitForSelector('.result', { timeout: 10000 });
+  await page.locator('.result', { hasText: 'Page 6' }).click();
+  await page.waitForFunction(() => {
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 5 && back && !back.classList.contains('hidden') && back.textContent === 'Back to 4';
+  });
+  await page.locator('#searchInput').evaluate((el) => el.blur());
+  await page.waitForFunction(() => document.activeElement !== document.querySelector('#searchInput'));
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 3
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 2'
+      && msg && msg.textContent === 'Back to page 4';
+  });
   await page.keyboard.press('Backspace');
   await page.waitForFunction(() => {
     const msg = document.querySelector('#toast .msg');
