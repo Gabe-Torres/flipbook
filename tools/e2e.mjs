@@ -587,6 +587,35 @@ try {
   });
   await page.keyboard.press('Backspace');
   await page.waitForFunction(() => window.__flipbook.current === 3 && document.querySelector('#btnBack').classList.contains('hidden'));
+  await page.click('[data-open="notes"]');
+  await page.fill('#noteFind', 'zzzz');
+  await page.press('#noteFind', 'Enter');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const box = document.querySelector('#noteList');
+    return window.__flipbook.current === 3
+      && msg && msg.textContent === 'No notes contain that.'
+      && box && box.textContent.includes('No notes contain that.');
+  });
+  await page.fill('#noteFind', 'last lamp');
+  await page.waitForFunction(() => {
+    const rows = [...document.querySelectorAll('#noteList .note-row')];
+    return rows.length === 1 && rows[0].innerText.includes('Last lamp');
+  });
+  await page.press('#noteFind', 'Enter');
+  await page.waitForFunction(() => {
+    const msg = document.querySelector('#toast .msg');
+    const back = document.querySelector('#btnBack');
+    return window.__flipbook.current === 5
+      && msg && msg.textContent === 'Note: Last lamp'
+      && back && !back.classList.contains('hidden') && back.textContent === 'Back to 4';
+  });
+  await page.fill('#noteFind', '');
+  await page.locator('#noteFind').evaluate((el) => el.blur());
+  await page.waitForFunction(() => document.activeElement !== document.querySelector('#noteFind'));
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => window.__flipbook.current === 3 && document.querySelector('#btnBack').classList.contains('hidden'));
+  await page.click('[data-close="notes"]');
   await page.evaluate(async (ids) => {
     for (const id of ids) await BookDB.deleteAnnotation(id);
   }, noteIds);

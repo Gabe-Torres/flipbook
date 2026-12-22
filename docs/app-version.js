@@ -1,1 +1,1 @@
-window.APP_VERSION={"version": "d5d61e64e6f1", "shellCache": "flipbook-d5d61e64e6f1"};
+window.APP_VERSION={"version": "0c71675cc603", "shellCache": "flipbook-0c71675cc603"};

@@ -18,6 +18,7 @@
   let annotations = [];
   let annoMode = 'read';
   let activeNote = '';
+  let noteFindAt = -1;
   let chapterEdit = '';
   let noteEdit = null;
   let markDrag = null;
@@ -1143,6 +1144,70 @@
     renderNotes();
     toast('Next: ' + noteLabel(next));
   }
+  function noteFindTerms() {
+    const q = ($('#noteFind') && $('#noteFind').value || '').trim();
+    if (q.length < 2) return null;
+    const terms = norm(q).split(/\s+/).filter(Boolean);
+    return terms.length ? terms : null;
+  }
+  function noteCovers(mark, run) {
+    const w = Number(mark.w) || 0;
+    const h = Number(mark.h) || 0;
+    if (w <= 0 || h <= 0) return false;
+    const x = Number(mark.x) || 0;
+    const y = Number(mark.y) || 0;
+    const rx = Number(run.x) || 0;
+    const ry = Number(run.y) || 0;
+    const rw = Number(run.w) || 0;
+    const rh = Number(run.h) || 0;
+    return rx < x + w && rx + rw > x && ry < y + h && ry + rh > y;
+  }
+  function noteHaystack(mark) {
+    const bits = [mark.text || ''];
+    if (mark.kind !== 'note') {
+      const runs = pageRuns && pageRuns[mark.page] || [];
+      bits.push(runs.filter((run) => noteCovers(mark, run)).map((run) => run.text).join(' '));
+    }
+    return norm(bits.join(' '));
+  }
+  function noteMatches(mark, terms) {
+    const hay = noteHaystack(mark);
+    return terms.every((term) => hay.includes(term));
+  }
+  function foundNotes() {
+    const terms = noteFindTerms();
+    if (!terms) return annotations.slice();
+    return annotations.filter((mark) => noteMatches(mark, terms));
+  }
+  function showFoundNote(mark) {
+    activeNote = mark.id;
+    if (!visiblePages().includes(mark.page)) {
+      rememberJump(mark.page);
+      go(mark.page, false);
+    }
+    if (phone) closeSheet('notes');
+    paintMarks();
+    renderNotes();
+    toast(mark.kind === 'note' ? 'Note: ' + noteLabel(mark) : noteLabel(mark));
+  }
+  function jumpFoundNote() {
+    if (!SESSION || !N) return;
+    const terms = noteFindTerms();
+    if (!terms) { toast('Type a few words.'); return; }
+    const go = () => {
+      const matches = foundNotes();
+      if (!matches.length) { toast('No notes contain that.'); renderNotes(); return; }
+      if (noteFindAt < 0 || noteFindAt >= matches.length) {
+        const pages = visiblePages();
+        const first = pages.length ? pages[0] : current;
+        const ahead = matches.findIndex((mark) => mark.page >= first);
+        noteFindAt = ahead >= 0 ? ahead : 0;
+      } else noteFindAt = (noteFindAt + 1) % matches.length;
+      showFoundNote(matches[noteFindAt]);
+    };
+    if (!pageRuns) ensureRuns().then(go);
+    else go();
+  }
   function applyTexts(texts) {
     DATA = { pages: texts.map((text) => ({ text: text || '' })) };
     N = DATA.pages.length;
@@ -1260,6 +1325,26 @@
         if (phone && e.key === 'Enter') { si.blur(); closeSheet('search'); }
       } else if (e.key === 'Escape') { if (phone) closeSheet('search'); else { si.value = ''; renderSearch(''); $('#searchResults').classList.add('hidden'); si.blur(); } }
     });
+    const noteFind = $('#noteFind');
+    let noteFindTimer = 0;
+    if (noteFind) {
+      noteFind.addEventListener('input', () => {
+        noteFindAt = -1;
+        clearTimeout(noteFindTimer);
+        noteFindTimer = setTimeout(() => {
+          renderNotes();
+          if (noteFindTerms()) ensureRuns().then(() => renderNotes());
+        }, 120);
+      });
+      noteFind.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); jumpFoundNote(); }
+        else if (e.key === 'Escape') {
+          e.preventDefault();
+          if (noteFind.value) { noteFind.value = ''; noteFindAt = -1; renderNotes(); }
+          else closeSheet('notes');
+        }
+      });
+    }
     document.addEventListener('click', (e) => { if (!phone && !e.target.closest('.search')) { const box = $('#searchResults'); if (box) box.classList.add('hidden'); } });
     document.addEventListener('keydown', (e) => {
       if (!SESSION || blockersOpen()) return;
@@ -1712,7 +1797,16 @@
       box.appendChild(p);
       return;
     }
-    annotations.forEach((mark) => {
+    const terms = noteFindTerms();
+    const shown = terms ? annotations.filter((mark) => noteMatches(mark, terms)) : annotations;
+    if (!shown.length) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = 'No notes contain that.';
+      box.appendChild(p);
+      return;
+    }
+    shown.forEach((mark) => {
       const row = document.createElement('div');
       row.className = 'note-row' + (mark.id === activeNote ? ' on' : '');
       const jump = document.createElement('button');
@@ -1727,7 +1821,15 @@
       const where = document.createElement('small');
       where.textContent = 'p. ' + (mark.page + 1);
       jump.append(kind, label, where);
-      jump.onclick = () => { go(mark.page, false); if (phone) closeSheet('notes'); };
+      jump.onclick = () => {
+        if (terms) {
+          noteFindAt = shown.findIndex((item) => item.id === mark.id);
+          showFoundNote(mark);
+          return;
+        }
+        go(mark.page, false);
+        if (phone) closeSheet('notes');
+      };
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'mini';
@@ -1951,6 +2053,9 @@
     doneKeys = new Set();
     annotations = [];
     activeNote = '';
+    noteFindAt = -1;
+    const noteFind = $('#noteFind');
+    if (noteFind) noteFind.value = '';
     annoMode = 'read';
     turns = {};
     chapterEdit = '';
