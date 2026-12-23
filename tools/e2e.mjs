@@ -557,6 +557,86 @@ try {
     return el && !el.dataset.turn && book && !(book.turns && book.turns[3])
       && msg && msg.textContent === 'Page 4 upright.';
   }, null, { timeout: 10000 });
+  await page.click('[data-open="menu"]');
+  const rightReady = await page.locator('#btnTurnRight').isEnabled();
+  if (!rightReady) await fail('right-hand turn was disabled on a spread');
+  await page.click('#btnTurnRight');
+  await page.waitForFunction(async () => {
+    const right = document.querySelector('#book .page[data-i="4"]');
+    const img = right && right.querySelector('img');
+    const left = document.querySelector('#book .page[data-i="3"]');
+    const thumb = document.querySelector('#thumbs .thumb[data-i="4"]');
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const msg = document.querySelector('#toast .msg');
+    return right && right.dataset.turn === '1'
+      && img && getComputedStyle(img).transform !== 'none'
+      && left && !left.dataset.turn
+      && thumb && thumb.dataset.turn === '1'
+      && book && book.turns && book.turns[4] === 1 && !book.turns[3]
+      && msg && msg.textContent === 'Page 5 turned right.';
+  }, null, { timeout: 10000 });
+  await page.click('[data-close="menu"]');
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#book .page[data-i="4"]');
+    const msg = document.querySelector('#toast .msg');
+    return el && el.dataset.turn === '2' && msg && msg.textContent === 'Page 5 upside down.';
+  });
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#book .page[data-i="4"]');
+    const msg = document.querySelector('#toast .msg');
+    return el && el.dataset.turn === '3' && msg && msg.textContent === 'Page 5 turned left.';
+  });
+  await page.keyboard.press('e');
+  await page.waitForFunction(async () => {
+    const el = document.querySelector('#book .page[data-i="4"]');
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const msg = document.querySelector('#toast .msg');
+    return el && !el.dataset.turn && book && !(book.turns && book.turns[4])
+      && msg && msg.textContent === 'Page 5 upright.';
+  }, null, { timeout: 10000 });
+  await page.evaluate(() => window.__flipbook.go(0, false));
+  await page.waitForFunction(() => {
+    const btn = document.querySelector('#btnTurnRight');
+    return window.__flipbook.current === 0 && btn && btn.disabled;
+  });
+  await page.keyboard.press('e');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#book .page[data-i="0"]');
+    const msg = document.querySelector('#toast .msg');
+    return window.__flipbook.current === 0 && el && !el.dataset.turn
+      && msg && msg.textContent === 'This page is by itself.';
+  });
+  await page.evaluate(() => window.__flipbook.go(3, false));
+  await page.waitForFunction(() => window.__flipbook.current === 3);
+  await page.keyboard.press('z');
+  await page.waitForSelector('#zoom:not(.hidden)');
+  await page.keyboard.press('e');
+  await page.waitForFunction(async () => {
+    const right = document.querySelector('#book .page[data-i="4"]');
+    const frame = document.querySelector('#zFrame');
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    const msg = document.querySelector('#toast .msg');
+    return right && right.dataset.turn === '1'
+      && frame && !frame.dataset.turn
+      && book && book.turns && book.turns[4] === 1
+      && msg && msg.textContent === 'Page 5 turned right.';
+  }, null, { timeout: 10000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('#zoom').classList.contains('hidden'));
+  await page.keyboard.press('e');
+  await page.keyboard.press('e');
+  await page.keyboard.press('e');
+  await page.waitForFunction(async () => {
+    const el = document.querySelector('#book .page[data-i="4"]');
+    const id = new URLSearchParams(location.hash.slice(1)).get('b');
+    const book = await BookDB.getBook(id);
+    return window.__flipbook.current === 3 && el && !el.dataset.turn && book && !(book.turns && book.turns[4]);
+  }, null, { timeout: 10000 });
   await page.keyboard.press('k');
   await page.waitForFunction(() => {
     const msg = document.querySelector('#toast .msg');

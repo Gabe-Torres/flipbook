@@ -137,6 +137,34 @@
     saveTurns();
     toast(turnMessage(page, next));
   }
+  function spreadOf(index) {
+    if (mode === 'landscape' && index > 0) {
+      const left = index % 2 === 1 ? index : index - 1;
+      return [left, left + 1].filter((page) => page < N);
+    }
+    return [index];
+  }
+  function rightHandPage() {
+    const pages = spreadOf(zoomOpen() ? zPage : current);
+    return pages.length > 1 ? pages[1] : -1;
+  }
+  function turnRightPage() {
+    if (!SESSION || !N) return;
+    const page = rightHandPage();
+    if (page < 0) {
+      toast('This page is by itself.');
+      return;
+    }
+    turnPage(page);
+  }
+  function renderTurnRight() {
+    const btn = $('#btnTurnRight');
+    if (!btn) return;
+    const pages = spreadOf(current);
+    const right = pages.length > 1 ? pages[1] : -1;
+    btn.disabled = right < 0;
+    btn.setAttribute('aria-label', right < 0 ? 'This page is by itself.' : 'Turn page ' + (right + 1));
+  }
 
   function detectDevice() {
     const coarsePointer = matchMedia('(pointer: coarse)').matches;
@@ -229,8 +257,7 @@
   addEventListener('orientationchange', () => setTimeout(() => relayout(true), 250));
 
   function visiblePages() {
-    if (mode === 'landscape' && current > 0) { const l = current % 2 === 1 ? current : current - 1; return [l, l + 1].filter((x) => x < N); }
-    return [current];
+    return spreadOf(current);
   }
   function ensureLoaded(i) {
     const myEpoch = epoch;
@@ -1058,6 +1085,7 @@
     else document.title = chapter ? chapter + ' — ' + book : (book === 'Flipbook' ? 'Flipbook' : book + ' — Flipbook');
     renderDoneChapter();
     renderChapterStart();
+    renderTurnRight();
   }
   function renderDoneChapter() {
     const btn = $('#btnDoneChapter');
@@ -1242,6 +1270,8 @@
     if (nextNote) nextNote.onclick = () => jumpNextNote();
     const turnBtn = $('#btnTurnPage');
     if (turnBtn) turnBtn.onclick = () => turnPage();
+    const turnRight = $('#btnTurnRight');
+    if (turnRight) turnRight.onclick = () => turnRightPage();
     $('#btnOcr').onclick = () => SESSION && SESSION.onOcr && SESSION.onOcr();
     $$('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openSheet(b.dataset.open); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(b.dataset.close); }));
@@ -1355,6 +1385,7 @@
         if (e.key === 'Escape') zoomClose(); else if (e.key === '+' || e.key === '=') zoomBy(1.25); else if (e.key === '-') zoomBy(1 / 1.25);
         else if (e.key === 'ArrowRight') zStep(1); else if (e.key === 'ArrowLeft') zStep(-1);
         else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); turnPage(zPage); }
+        else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); turnRightPage(); }
         return;
       }
       if (e.key === 'Escape' && anySheetOpen()) { closeAll(); return; }
@@ -1381,6 +1412,7 @@
         case 'k': case 'K': e.preventDefault(); jumpNextNote(); break;
         case 'a': case 'A': e.preventDefault(); setPageTurn(!curls(), true); break;
         case 'r': case 'R': e.preventDefault(); turnPage(); break;
+        case 'e': case 'E': e.preventDefault(); turnRightPage(); break;
         case 'n': case 'N':
           if (window.Fairy) {
             if (!Fairy.supported) toast('A custom cursor needs a mouse or trackpad');

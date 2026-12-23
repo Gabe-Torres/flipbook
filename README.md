@@ -19,7 +19,7 @@ A scanned PDF with no text layer can run English text recognition, also on this 
 On a computer:
 
 - Drag a corner to turn a page, or use the arrows. Home and End jump to the ends.
-- The menu’s Page turn control, or `A`, turns the curl off. Instant jumps to the next sheet. That choice stays in this browser for every book. The same menu can play a short paper rustle when a page turns. It starts off. `R` turns the page in the page number a quarter turn clockwise. Press it again until the page is upright. That turn stays with this book and is not written into the PDF.
+- The menu’s Page turn control, or `A`, turns the curl off. Instant jumps to the next sheet. That choice stays in this browser for every book. The same menu can play a short paper rustle when a page turns. It starts off. `R` turns the page in the page number a quarter turn clockwise. `E` turns the page beside it when two pages are open. Press either again until that page is upright. A page on its own stays put. That turn stays with this book and is not written into the PDF.
 - A thin blue bar along the bottom shows how far through the book you are. Each chapter is a mark. Click or drag the bar to turn to that part. A finished chapter turns that mark green.
 - `/` searches. Each match glows on the page. Enter steps to the next glow. Quotes around a phrase look for those exact words. After search, contents, a bookmark, or another jump moves you, Backspace returns to the page you left. Press it again to walk back through the last few jumps. A Back button names the next page until that trail is empty.
 - `B` bookmarks the page. You can give it a label. `M` opens the list. Bookmarked pages get a red ribbon.
