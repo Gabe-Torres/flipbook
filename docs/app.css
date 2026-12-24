@@ -91,8 +91,10 @@ html[data-page="dim"] #zFrame{filter:sepia(.35) brightness(.78)}
 #book.curl-back .page[data-turn="3"] > img,#book.curl-back .page[data-turn="3"] > .search-glows,#book.curl-back .page[data-turn="3"] > .marks{transform:scaleX(-1) rotate(270deg) scale(var(--page-aspect))}
 .page{background:#f4efe2;overflow:hidden}
 .page img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none;filter:none}
-.page.--left{box-shadow:inset -18px 0 30px -18px rgba(0,0,0,.45)}
-.page.--right{box-shadow:inset 18px 0 30px -18px rgba(0,0,0,.45)}
+html[data-fold="on"] #book.spread .page.--left::after,
+html[data-fold="on"] #book.spread .page.--right::after{content:"";position:absolute;top:0;bottom:0;width:36px;pointer-events:none;z-index:1}
+html[data-fold="on"] #book.spread .page.--left::after{right:0;background:linear-gradient(to left, rgba(0,0,0,.42), rgba(0,0,0,0))}
+html[data-fold="on"] #book.spread .page.--right::after{left:0;background:linear-gradient(to right, rgba(0,0,0,.42), rgba(0,0,0,0))}
 .page .ribbon{position:absolute;top:0;right:18px;width:22px;height:40px;background:var(--danger);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);filter:drop-shadow(0 2px 2px #0008);z-index:3}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:88px;border:none;border-radius:10px;background:var(--nav);font-size:40px;color:var(--muted);z-index:5}
 .nav:hover{background:var(--nav-hover);color:var(--accent)}

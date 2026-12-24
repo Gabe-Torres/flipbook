@@ -28,7 +28,7 @@ On a computer:
 - `Z` or a double-click zooms. `T` opens the thumbnails. `F` is full screen. `G` jumps to a page number.
 - Rest the pointer on a control and a note names its key, such as Press A, then closes on its own.
 - The cursor starts as the normal one. `N` changes it to a fairy, a small glow, or back to normal. It follows the mouse, stays off a touch screen, and calms down if you have Reduce Motion on. In the menu, a click can play a short sound. You can swap in your own audio file. That file stays on this device.
-- The menu also sets the theme: Light, Dark, or System. System follows the device. The choice stays in this browser and covers the library and every saved book. The pages themselves stay as printed. The same menu can dim the page, which warms the sheet and leaves the menus as they are. That starts off.
+- The menu also sets the theme: Light, Dark, or System. System follows the device. The choice stays in this browser and covers the library and every saved book. The pages themselves stay as printed. The same menu can dim the page, which warms the sheet and leaves the menus as they are. That starts off. A shadow in the fold darkens where two pages meet. It starts on, and the same menu turns it off.
 
 On a phone:
 

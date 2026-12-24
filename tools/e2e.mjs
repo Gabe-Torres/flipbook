@@ -215,6 +215,62 @@ try {
   if (dimOff.saved === '1' || dimOff.attr || dimOff.book !== 'none' || dimOff.toast !== 'Page at full brightness') {
     await fail('page dim stayed on: ' + JSON.stringify(dimOff));
   }
+  const foldStartsOn = await page.locator('#foldShadow').isChecked();
+  if (!foldStartsOn) await fail('fold shadow should start on');
+  await page.evaluate(() => window.__flipbook.go(1, false));
+  await page.waitForFunction(() => {
+    const book = document.querySelector('#book');
+    return window.__flipbook.current === 1 && book && book.classList.contains('spread')
+      && book.querySelector('.page.--left') && book.querySelector('.page.--right');
+  });
+  const foldSpread = await page.evaluate(() => {
+    const shade = (el) => {
+      if (!el) return 'missing';
+      const after = getComputedStyle(el, '::after');
+      return after.content === 'none' ? 'none' : after.backgroundImage;
+    };
+    return {
+      spread: document.querySelector('#book').classList.contains('spread'),
+      attr: document.documentElement.getAttribute('data-fold'),
+      left: shade(document.querySelector('#book .page.--left')),
+      right: shade(document.querySelector('#book .page.--right'))
+    };
+  });
+  if (!foldSpread.spread || foldSpread.attr !== 'on' || !/linear-gradient/.test(foldSpread.left) || !/linear-gradient/.test(foldSpread.right)) {
+    await fail('fold shadow missing on a spread: ' + JSON.stringify(foldSpread));
+  }
+  await page.evaluate(() => window.__flipbook.go(0, false));
+  await page.waitForFunction(() => window.__flipbook.current === 0 && !document.querySelector('#book').classList.contains('spread'));
+  const foldCover = await page.evaluate(() => {
+    const book = document.querySelector('#book');
+    const pages = [...book.querySelectorAll('.page')].map((el) => getComputedStyle(el, '::after').content);
+    return { spread: book.classList.contains('spread'), pages };
+  });
+  if (foldCover.spread || foldCover.pages.some((content) => content !== 'none')) {
+    await fail('fold shadow showed on the cover: ' + JSON.stringify(foldCover));
+  }
+  await page.evaluate(() => window.__flipbook.go(1, false));
+  await page.waitForFunction(() => window.__flipbook.current === 1 && document.querySelector('#book').classList.contains('spread'));
+  await page.click('#foldShadow');
+  const foldOff = await page.evaluate(() => ({
+    saved: localStorage.getItem('flipbook.fold'),
+    attr: document.documentElement.getAttribute('data-fold'),
+    left: getComputedStyle(document.querySelector('#book .page.--left'), '::after').content,
+    toast: document.querySelector('#toast .msg') && document.querySelector('#toast .msg').textContent
+  }));
+  if (foldOff.saved !== '0' || foldOff.attr || foldOff.left !== 'none' || foldOff.toast !== 'Fold shadow off') {
+    await fail('fold shadow stayed on: ' + JSON.stringify(foldOff));
+  }
+  await page.click('#foldShadow');
+  const foldBack = await page.evaluate(() => ({
+    saved: localStorage.getItem('flipbook.fold'),
+    attr: document.documentElement.getAttribute('data-fold'),
+    left: getComputedStyle(document.querySelector('#book .page.--left'), '::after').backgroundImage,
+    toast: document.querySelector('#toast .msg') && document.querySelector('#toast .msg').textContent
+  }));
+  if (foldBack.saved !== '1' || foldBack.attr !== 'on' || !/linear-gradient/.test(foldBack.left) || foldBack.toast !== 'Shadow in the fold') {
+    await fail('fold shadow did not return: ' + JSON.stringify(foldBack));
+  }
   await page.click('#animSeg [data-anim="on"]');
   await page.click('[data-close="menu"]');
   await page.evaluate(() => window.__flipbook.go(1, false));

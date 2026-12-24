@@ -20,6 +20,7 @@
   root.setAttribute('data-theme-choice', choice);
   root.style.colorScheme = theme;
   try { if (localStorage.getItem('flipbook.dim') === '1') root.setAttribute('data-page', 'dim'); } catch (e) {}
+  try { if (localStorage.getItem('flipbook.fold') !== '0') root.setAttribute('data-fold', 'on'); } catch (e) {}
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'light' ? '#efeae1' : '#0f1115');
 })();
@@ -214,6 +215,8 @@
     </div>
     <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="pageDim"> Dim the page</label></div>
     <p class="muted small">The sheet warms and darkens. Menus stay as they are. This stays in this browser and is not written into the PDF.</p>
+    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="foldShadow" checked> Shadow in the fold</label></div>
+    <p class="muted small">A thin shadow where two pages meet. It starts on, stays in this browser, and is not written into the PDF.</p>
     <div class="fairy-opts">
       <h4>Cursor <span class="muted">(N)</span></h4>
       <div class="seg" id="fairySeg" data-shortcut="N" aria-keyshortcuts="N">

@@ -290,6 +290,7 @@
     updateBmToggle();
     renderProgress();
     renderHeading();
+    paintFold();
   }
   let turningBack = false;
   let paperArmed = false;
@@ -313,6 +314,25 @@
     if (announce) toast(on ? 'Page dimmed' : 'Page at full brightness');
   }
   applyPageDim();
+  function foldOn() {
+    try { return localStorage.getItem('flipbook.fold') !== '0'; } catch (e) { return true; }
+  }
+  function applyFold() {
+    if (foldOn()) document.documentElement.setAttribute('data-fold', 'on');
+    else document.documentElement.removeAttribute('data-fold');
+  }
+  function paintFold() {
+    const book = $('#book');
+    if (!book) return;
+    book.classList.toggle('spread', visiblePages().length > 1);
+  }
+  function setFold(on, announce) {
+    try { localStorage.setItem('flipbook.fold', on ? '1' : '0'); } catch (e) {}
+    applyFold();
+    renderMenu();
+    if (announce) toast(on ? 'Shadow in the fold' : 'Fold shadow off');
+  }
+  applyFold();
   function playPaperSound() {
     if (!paperOn() || !window.Fairy || !Fairy.playPaper) return;
     Fairy.playPaper();
@@ -934,6 +954,8 @@
     if (paper) paper.checked = paperOn();
     const dim = $('#pageDim');
     if (dim) dim.checked = pageDimOn();
+    const fold = $('#foldShadow');
+    if (fold) fold.checked = foldOn();
     const version = $('#versionInfo');
     if (version) version.textContent = `Version ${V.version}`;
     const menuPage = $('#menuPage');
@@ -1287,6 +1309,8 @@
     if (paperBox) paperBox.onchange = (e) => setPaper(e.target.checked);
     const dimBox = $('#pageDim');
     if (dimBox) dimBox.onchange = (e) => setPageDim(e.target.checked, true);
+    const foldBox = $('#foldShadow');
+    if (foldBox) foldBox.onchange = (e) => setFold(e.target.checked, true);
     $$('#themeSeg button').forEach((b) => b.onclick = () => { if (window.Theme) { Theme.set(b.dataset.theme); renderMenu(); } });
     $$('#markSeg button').forEach((b) => b.onclick = () => setAnnoMode(b.dataset.mode));
     const chapterForm = $('#chapterForm');
